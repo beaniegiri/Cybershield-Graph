@@ -1,0 +1,71 @@
+# Raw and processed datasets
+data/raw/
+data/interim/
+data/processed/
+
+# Model checkpoints and weights
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.onnx
+
+# Preliminary research archive
+experiments/preliminary/graphsage_vs_gat_binary/
+
+# Predictions potentially containing Reddit text
+results/predictions/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+env/
+.conda/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+
+# IDE and operating system files
+.vscode/
+.idea/
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+
+# Training logs and caches
+*.log
+wandb/
+runs/
+.cache/
+huggingface_cache/
+
+# Large dataset files
+*.jsonl
+*.parquet
+*.arrow
+*.pkl
+*.pickle
+*.zip
+*.tar
+*.gz
+*.zst
