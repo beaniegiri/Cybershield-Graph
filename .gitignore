@@ -69,3 +69,6 @@ huggingface_cache/
 *.tar
 *.gz
 *.zst
+
+# Historical environment configurations (local archive)
+references/previous_environment/
