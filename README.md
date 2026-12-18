@@ -37,6 +37,32 @@ Reddit conversation reconstruction using Arctic Shift is in progress. The curren
 
 Collection for the remaining subreddits and conversation reconstruction are pending. These counts describe the currently downloaded source records; they do not represent a complete reconstructed dataset.
 
+### Collecting an Arctic Shift subreddit archive
+
+The reusable downloader, `scripts/download_arctic_shift.py`, requests both posts and comments from Arctic Shift's documented search endpoints. It defaults to the UTC interval **[2019-02-01T00:00:00Z, 2019-08-01T00:00:00Z)**. The original author recommended this interval in direct email correspondence; reference notebook Cell 44 records an earlier TumblrInAction collection extending through July 15, 2020. These are distinct collection periods and should not be conflated.
+
+Preview the plan without network requests:
+
+```bash
+python scripts/download_arctic_shift.py --subreddit imgoingtohellforthis2 --dry-run
+```
+
+Start the pilot collection:
+
+```bash
+python scripts/download_arctic_shift.py --subreddit imgoingtohellforthis2
+```
+
+If interrupted, resume the only incomplete staging run for that subreddit:
+
+```bash
+python scripts/download_arctic_shift.py --subreddit imgoingtohellforthis2 --resume
+```
+
+The downloader writes the existing `r_SUBREDDIT_comments.jsonl` and `r_SUBREDDIT_posts.jsonl` names, a per-subreddit `collection_manifest.json`, and durable temporary checkpoints under `data/raw/arctic_shift/`. It validates records and exported JSONL, reports duplicate IDs and aggregate missing/malformed comment relationship fields, records each archive's observed UTC timestamp range, and displays aggregate terminal progress. It subdivides result-capped time windows, honors Arctic Shift rate-limit headers, and refuses to overwrite existing archives. Raw and staging data are excluded from Git by `.gitignore`.
+
+Arctic Shift documents `after` and `before` filters, ascending `created_utc` sorting, and result limits, but does not document bound inclusivity or a stable unique pagination cursor. If a response remains capped after subdivision to millisecond resolution, the run stops without finalizing. Even a locally validated archive is marked as having **unverified source completeness**; successful retrieval is not proof that every historical Reddit record was available.
+
 ## Preliminary Experiments
 
 An initial set of **3,816 previously validated conversation graphs** was divided into:
@@ -68,7 +94,8 @@ These are preliminary diagnostics, not final results. The test split was not eva
 │       ├── arctic_shift/
 │       │   └── TumblrInAction/          # Downloaded comments and submissions
 │       └── cad/                         # CAD v1.1 and split files
-├── docs/                                # Empty; future project documentation
+├── docs/
+│   └── RESEARCH_LOG.md                  # Dated experiment records
 ├── experiments/
 │   ├── gat/                            # Empty; future GAT experiments
 │   ├── graphsage/                      # Empty; future GraphSAGE experiments
@@ -86,9 +113,12 @@ These are preliminary diagnostics, not final results. The test split was not eva
 │           └── visualizations/
 │               └── pilot_prediction_diagnostics/
 │                   └── 20261123_202910/
-├── notebooks/                          # Empty; future top-level notebooks
+├── notebooks/
+│   └── 01_mps_end_to_end_smoke_test.ipynb # Synthetic BERT + GNN MPS smoke test
 ├── references/
 │   └── previous_environment/           # Preserved earlier Windows/CUDA setup
+├── scripts/
+│   └── download_arctic_shift.py         # Resumable, validated Arctic Shift downloader
 ├── results/
 │   ├── figures/                        # Empty
 │   ├── metrics/                        # Empty
@@ -100,10 +130,11 @@ These are preliminary diagnostics, not final results. The test split was not eva
 │   ├── models/                         # Empty; future model implementations
 │   ├── training/                       # Empty; future training code
 │   └── utils/                          # Empty; future shared utilities
-└── tests/                              # Empty; future tests
+└── tests/
+    └── test_download_arctic_shift.py   # Offline synthetic downloader tests
 ```
 
-This tree describes the **local working structure**, including empty directories intended for future development. Git does not track empty directories. At the time this README was updated, the tracked project files were `.gitignore`, `README.md`, `environment.yml`, and `requirements.txt`; the local `data/` and `experiments/` contents are ignored, and `references/` is present locally but untracked. The files shown inside those directories may therefore not be available in a fresh clone. Sensitive or large local materials are excluded from Git as described in [Data Privacy and Reproducibility](#data-privacy-and-reproducibility). The experiment workflow is currently organized in Jupyter notebooks rather than a standalone application or package.
+This tree describes the **local working structure**, including empty directories intended for future development. Git does not track empty directories. Some locally present research materials may be ignored or untracked and therefore unavailable in a fresh clone. Sensitive or large local materials are excluded from Git as described in [Data Privacy and Reproducibility](#data-privacy-and-reproducibility). The experiment workflow is currently organized in Jupyter notebooks rather than a standalone application or package.
 
 ## Current Development Environment
 
@@ -115,11 +146,11 @@ The current development environment is **macOS ARM64 on Apple Silicon**:
 - Transformers 5.26.0
 - Apple Metal Performance Shaders (MPS)
 
-Individual forward- and backward-propagation tests have passed for BERT, GraphSAGE, and GAT. Combined end-to-end BERT and GNN training on macOS has **not** yet been validated. Earlier Windows/CUDA environment configurations are preserved separately under `references/previous_environment/` and are not the current macOS setup.
+Individual forward- and backward-propagation tests have passed for BERT, GraphSAGE, and GAT. On December 5, 2026, a one-step end-to-end synthetic compatibility test of trainable BERT + GraphSAGE and trainable BERT + GAT completed successfully on MPS. Both models passed forward, finite-loss, gradient-propagation, and parameter-update checks. This validates basic combined training compatibility, but it is **not** a classification performance benchmark; full-scale training remains untested. See the [research log](docs/RESEARCH_LOG.md) and [smoke-test notebook](notebooks/01_mps_end_to_end_smoke_test.ipynb) for details. Earlier Windows/CUDA environment configurations are preserved separately under `references/previous_environment/` and are not the current macOS setup.
 
 ## Environment Setup
 
-The repository provides a Conda environment specification in `environment.yml`. It targets the current macOS ARM64 environment. Windows or Linux systems using NVIDIA CUDA may require platform-specific modifications, particularly to the PyTorch/CUDA dependencies. From the repository root:
+The research workflow is primarily organized in notebooks, with the Arctic Shift collection utility and its offline tests in `scripts/` and `tests/`. The repository provides a Conda environment specification in `environment.yml`. It targets the current macOS ARM64 environment. Windows or Linux systems using NVIDIA CUDA may require platform-specific modifications, particularly to the PyTorch/CUDA dependencies. From the repository root:
 
 ```bash
 conda env create -f environment.yml
@@ -146,7 +177,7 @@ The following work remains planned or in progress:
 2. Reconstruct the conversation graphs from the collected records.
 3. Validate graph integrity and prevent train/development/test data leakage.
 4. Review preliminary prediction diagnostics.
-5. Validate combined BERT and GNN training on the current macOS environment.
+5. Validate full-scale combined BERT and GNN training on the current macOS environment.
 6. Establish text-only baselines.
 7. Conduct controlled GraphSAGE and GAT experiments.
 8. Analyze and document results.
